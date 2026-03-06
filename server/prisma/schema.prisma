@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  NGO
+  ORPHANAGE
+}
+
+enum RequestStatus {
+  OPEN
+  IN_PROCESS
+  COMPLETED
+}
+
+model User {
+  id               Int      @id @default(autoincrement())
+  organizationName String
+  contactPerson    String
+  email            String   @unique
+  phone            String
+  username         String   @unique
+  password         String
+  role             Role
+  createdAt        DateTime @default(now())
+
+  requests         Request[]
+  acceptedRequests Request[] @relation("AcceptedRequests")
+
+  notifications Notification[]
+}
+
+model Request {
+  id          Int           @id @default(autoincrement())
+  title       String
+  description String
+  category    String
+  address     String?
+  contact     String?
+  quantity    String
+  status      RequestStatus @default(OPEN)
+  createdAt   DateTime      @default(now())
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+
+  // Accepted by NGO
+  acceptedById Int?
+  acceptedBy   User? @relation("AcceptedRequests", fields: [acceptedById], references: [id])
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  message   String
+  createdAt DateTime @default(now())
+  isRead    Boolean  @default(false)
+
+  userId Int
+  user   User @relation(fields: [userId], references: [id])
+}
