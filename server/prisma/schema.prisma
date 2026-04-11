@@ -33,6 +33,8 @@ model User {
   acceptedRequests Request[] @relation("AcceptedRequests")
 
   notifications Notification[]
+
+  messages Message[]
 }
 
 model Request {
@@ -52,14 +54,75 @@ model Request {
   // Accepted by NGO
   acceptedById Int?
   acceptedBy   User? @relation("AcceptedRequests", fields: [acceptedById], references: [id])
+
+  messages Message[]
+
+    delivery Delivery?
+
 }
 
 model Notification {
   id        Int      @id @default(autoincrement())
   message   String
-  createdAt DateTime @default(now())
   isRead    Boolean  @default(false)
+  userId    Int
+  createdAt DateTime @default(now())
 
-  userId Int
-  user   User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Message {
+  id        Int      @id @default(autoincrement())
+  content   String
+  fileUrl   String? 
+  senderId  Int
+  requestId Int
+  seen      Boolean  @default(false)   
+  createdAt DateTime @default(now())
+
+  sender  User    @relation(fields: [senderId], references: [id])
+  request Request @relation(fields: [requestId], references: [id])
+}
+
+
+model DeliveryPartner {
+  id          Int      @id @default(autoincrement())
+  name        String
+  email       String   @unique
+  password    String
+  phone       String
+  vehicleType String
+  isAvailable Boolean  @default(true)
+
+  // Location (VERY IMPORTANT)
+  lat Float?
+  lng Float?
+
+  createdAt DateTime @default(now())
+
+  deliveries Delivery[]
+}
+
+
+model Delivery {
+  id Int @id @default(autoincrement())
+
+  requestId Int @unique
+  partnerId Int
+
+  status DeliveryStatus @default(ASSIGNED)
+
+  assignedAt  DateTime @default(now())
+  pickedAt    DateTime?
+  deliveredAt DateTime?
+
+  request Request @relation(fields: [requestId], references: [id])
+  partner DeliveryPartner @relation(fields: [partnerId], references: [id])
+}
+
+enum DeliveryStatus {
+  ASSIGNED
+  PICKED
+  ON_THE_WAY
+  DELIVERED
 }

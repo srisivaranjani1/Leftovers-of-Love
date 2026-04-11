@@ -190,12 +190,11 @@ export const register = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
-
-// LOGIN
 export const login = async (req, res) => {
   try {
     const { usernameOrEmail, password } = req.body;
 
+    // ✅ correct validation
     if (!usernameOrEmail || !password) {
       return res.status(400).json({ message: "All fields are required" });
     }

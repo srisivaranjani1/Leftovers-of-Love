@@ -57,6 +57,38 @@ import pkg from "@prisma/client";
 const { PrismaClient } = pkg;
 const prisma = new PrismaClient();
 
+// export const protect = async (req, res, next) => {
+//   let token;
+
+//   if (req.headers.authorization?.startsWith("Bearer")) {
+//     token = req.headers.authorization.split(" ")[1];
+
+//     try {
+//       const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+//       req.user = await prisma.user.findUnique({
+//         where: { id: decoded.id },
+//         select: {
+//           id: true,
+//           role: true,
+//           organizationName: true,
+//           contactPerson: true,
+//           email: true,
+//           phone: true,
+//           username: true,
+//         },
+//       });
+
+//       next();
+//     } catch (error) {
+//       return res.status(401).json({ message: "Not authorized" });
+//     }
+//   }
+
+//   if (!token) {
+//     return res.status(401).json({ message: "No token" });
+//   }
+// };
 export const protect = async (req, res, next) => {
   let token;
 
@@ -66,7 +98,7 @@ export const protect = async (req, res, next) => {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-      req.user = await prisma.user.findUnique({
+      const user = await prisma.user.findUnique({
         where: { id: decoded.id },
         select: {
           id: true,
@@ -79,13 +111,18 @@ export const protect = async (req, res, next) => {
         },
       });
 
-      next();
+      // 🔥 ADD THIS CHECK
+      if (!user) {
+        return res.status(401).json({ message: "User not found" });
+      }
+
+      req.user = user;
+
+      return next(); // 🔥 IMPORTANT: return
     } catch (error) {
       return res.status(401).json({ message: "Not authorized" });
     }
   }
 
-  if (!token) {
-    return res.status(401).json({ message: "No token" });
-  }
+  return res.status(401).json({ message: "No token" });
 };

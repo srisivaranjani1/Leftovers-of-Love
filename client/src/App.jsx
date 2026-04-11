@@ -56,6 +56,12 @@ import About from "./pages/About";
 import Profile from "./pages/Profile";
 import RequestDashboard from "./pages/RequestsDashboard";
 import RequestDetails from "./pages/RequestDetails";
+import Notifications from "./pages/Notifications";
+import Chat from "./pages/Chat";
+import DeliveryLogin from "./pages/DeliveryLogin";
+import DeliveryRegister from "./pages/DeliveryRegister";
+import DeliveryDashboard from "./pages/DeliveryDashboard";
+
 
 export default function App() {
   return (
@@ -79,6 +85,16 @@ export default function App() {
 
         <Route path="/requests/:id" element={<RequestDetails />} />
 
+        <Route path="/notifications" element={<Notifications />} />
+       
+        <Route path="/chat/:id" element={<Chat />} />
+
+        <Route path="/delivery-login" element={<DeliveryLogin />} />
+        <Route path="/delivery-register" element={<DeliveryRegister />} />
+
+        <Route path="/delivery-dashboard" element={<DeliveryDashboard />} />
+
+      
       </Routes>
     </BrowserRouter>
   );

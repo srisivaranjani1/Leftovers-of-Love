@@ -47,6 +47,12 @@ export default function LandingPage() {
             >
               Login
             </Link>
+            <Link
+              to="/delivery-login"
+              className="bg-gray-900 text-white border border-gray-800 text-gray-800 px-6 py-3 rounded-xl hover:bg-gray-900 hover:text-white transition"
+            >
+             Join as Delivery Partner
+            </Link>
           </div>
         </div>
       </div>

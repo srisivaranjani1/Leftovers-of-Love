@@ -1,6 +1,3 @@
-
-
-
 // import { PrismaClient } from "@prisma/client";
 
 // const prisma = new PrismaClient();
@@ -11,15 +8,12 @@
 
 // export const createRequest = async (req, res) => {
 //   try {
-//     const { title, description, category, quantity, address, contact
-
-//      } = req.body;
+//     const { title, description, category, quantity, address, contact } = req.body;
 
 //     if (!title || !description || !category || !quantity || !address || !contact) {
 //       return res.status(400).json({ message: "All fields are required" });
 //     }
 
-//     // Only orphanage can create request
 //     if (req.user.role !== "ORPHANAGE") {
 //       return res.status(403).json({ message: "Only orphanage can create requests" });
 //     }
@@ -33,11 +27,24 @@
 //         address,
 //         contact,
 //         status: "OPEN",
-//         user: {
-//           connect: { id: req.user.id },
-//         },
-//       },
+//         user: { connect: { id: req.user.id } }
+//       }
 //     });
+
+//     /* 🔔 NOTIFY ALL NGOs ABOUT NEW REQUEST */
+//     const ngos = await prisma.user.findMany({
+//       where: { role: "NGO" },
+//       select: { id: true }
+//     });
+
+//     for (const ngo of ngos) {
+//       await prisma.notification.create({
+//         data: {
+//           message: "🆕 New request available from an orphanage",
+//           userId: ngo.id
+//         }
+//       });
+//     }
 
 //     res.status(201).json(newRequest);
 
@@ -54,20 +61,17 @@
 
 // export const getRequests = async (req, res) => {
 //   try {
-
 //     const requests = await prisma.request.findMany({
 //       include: {
 //         user: {
 //           select: {
 //             id: true,
 //             organizationName: true,
-//             role: true,
-//           },
-//         },
+//             role: true
+//           }
+//         }
 //       },
-//       orderBy: {
-//         createdAt: "desc",
-//       },
+//       orderBy: { createdAt: "desc" }
 //     });
 
 //     res.json(requests);
@@ -85,14 +89,9 @@
 
 // export const getMyRequests = async (req, res) => {
 //   try {
-
 //     const requests = await prisma.request.findMany({
-//       where: {
-//         userId: req.user.id,
-//       },
-//       orderBy: {
-//         createdAt: "desc",
-//       },
+//       where: { userId: req.user.id },
+//       orderBy: { createdAt: "desc" }
 //     });
 
 //     res.json(requests);
@@ -110,7 +109,6 @@
 
 // export const getRequestById = async (req, res) => {
 //   try {
-
 //     const id = parseInt(req.params.id);
 
 //     const request = await prisma.request.findUnique({
@@ -119,10 +117,20 @@
 //         user: {
 //           select: {
 //             organizationName: true,
-//             role: true,
-//           },
+//             contactPerson: true,
+//             phone: true,
+//             email: true,
+//             role: true
+//           }
 //         },
-//       },
+//         acceptedBy: {
+//           select: {
+//             organizationName: true,
+//             phone: true,
+//             email: true
+//           }
+//         }
+//       }
 //     });
 
 //     if (!request) {
@@ -144,7 +152,6 @@
 
 // export const acceptRequest = async (req, res) => {
 //   try {
-
 //     const id = parseInt(req.params.id);
 
 //     if (req.user.role !== "NGO") {
@@ -155,8 +162,16 @@
 //       where: { id },
 //       data: {
 //         status: "IN_PROCESS",
-//         acceptedById: req.user.id,
-//       },
+//         acceptedById: req.user.id
+//       }
+//     });
+
+//     /* 🔔 NOTIFY ORPHANAGE */
+//     await prisma.notification.create({
+//       data: {
+//         message: "🤝 Your request has been accepted by an NGO",
+//         userId: updated.userId
+//       }
 //     });
 
 //     res.json(updated);
@@ -174,7 +189,6 @@
 
 // export const completeRequest = async (req, res) => {
 //   try {
-
 //     const id = parseInt(req.params.id);
 
 //     if (req.user.role !== "NGO") {
@@ -183,9 +197,15 @@
 
 //     const updated = await prisma.request.update({
 //       where: { id },
+//       data: { status: "COMPLETED" }
+//     });
+
+//     /* 🔔 NOTIFY ORPHANAGE */
+//     await prisma.notification.create({
 //       data: {
-//         status: "COMPLETED",
-//       },
+//         message: "✅ Your request has been completed",
+//         userId: updated.userId
+//       }
 //     });
 
 //     res.json(updated);
@@ -197,13 +217,6 @@
 // };
 
 
-
-
-
-
-
-
-
 import { PrismaClient } from "@prisma/client";
 
 const prisma = new PrismaClient();
@@ -211,7 +224,6 @@ const prisma = new PrismaClient();
 /* ================================
    CREATE REQUEST (ORPHANAGE)
 ================================ */
-
 export const createRequest = async (req, res) => {
   try {
     const { title, description, category, quantity, address, contact } = req.body;
@@ -233,11 +245,24 @@ export const createRequest = async (req, res) => {
         address,
         contact,
         status: "OPEN",
-        user: {
-          connect: { id: req.user.id }
-        }
+        user: { connect: { id: req.user.id } }
       }
     });
+
+    /* 🔔 NOTIFY ALL NGOs WITH DETAILS */
+    const ngos = await prisma.user.findMany({
+      where: { role: "NGO" },
+      select: { id: true }
+    });
+
+    for (const ngo of ngos) {
+      await prisma.notification.create({
+        data: {
+          message: `🆕 New request from ${req.user.organizationName} (${req.user.contactPerson})`,
+          userId: ngo.id
+        }
+      });
+    }
 
     res.status(201).json(newRequest);
 
@@ -247,27 +272,22 @@ export const createRequest = async (req, res) => {
   }
 };
 
-
 /* ================================
    GET ALL REQUESTS (NGO)
 ================================ */
-
 export const getRequests = async (req, res) => {
   try {
-
     const requests = await prisma.request.findMany({
       include: {
         user: {
           select: {
-            id: true,
             organizationName: true,
-            role: true
+            contactPerson: true,
+            phone: true
           }
         }
       },
-      orderBy: {
-        createdAt: "desc"
-      }
+      orderBy: { createdAt: "desc" }
     });
 
     res.json(requests);
@@ -278,21 +298,22 @@ export const getRequests = async (req, res) => {
   }
 };
 
-
 /* ================================
    GET MY REQUESTS (ORPHANAGE)
 ================================ */
-
 export const getMyRequests = async (req, res) => {
   try {
-
     const requests = await prisma.request.findMany({
-      where: {
-        userId: req.user.id
+      where: { userId: req.user.id },
+      include: {
+        user: {
+          select: {
+            organizationName: true,
+            contactPerson: true
+          }
+        }
       },
-      orderBy: {
-        createdAt: "desc"
-      }
+      orderBy: { createdAt: "desc" }
     });
 
     res.json(requests);
@@ -303,14 +324,11 @@ export const getMyRequests = async (req, res) => {
   }
 };
 
-
 /* ================================
    GET REQUEST BY ID
 ================================ */
-
 export const getRequestById = async (req, res) => {
   try {
-
     const id = parseInt(req.params.id);
 
     const request = await prisma.request.findUnique({
@@ -321,8 +339,13 @@ export const getRequestById = async (req, res) => {
             organizationName: true,
             contactPerson: true,
             phone: true,
-            email: true,
-            role: true
+            email: true
+          }
+        },
+        acceptedBy: {
+          select: {
+            organizationName: true,
+            phone: true
           }
         }
       }
@@ -340,14 +363,11 @@ export const getRequestById = async (req, res) => {
   }
 };
 
-
 /* ================================
    ACCEPT REQUEST (NGO)
 ================================ */
-
 export const acceptRequest = async (req, res) => {
   try {
-
     const id = parseInt(req.params.id);
 
     if (req.user.role !== "NGO") {
@@ -362,6 +382,13 @@ export const acceptRequest = async (req, res) => {
       }
     });
 
+    await prisma.notification.create({
+    data: {
+      message: `🤝 Your request "${updated.title}" was accepted by ${req.user.organizationName}`,
+      userId: updated.userId
+    }
+  });
+
     res.json(updated);
 
   } catch (error) {
@@ -370,14 +397,11 @@ export const acceptRequest = async (req, res) => {
   }
 };
 
-
 /* ================================
    COMPLETE REQUEST (NGO)
 ================================ */
-
 export const completeRequest = async (req, res) => {
   try {
-
     const id = parseInt(req.params.id);
 
     if (req.user.role !== "NGO") {
@@ -386,8 +410,13 @@ export const completeRequest = async (req, res) => {
 
     const updated = await prisma.request.update({
       where: { id },
+      data: { status: "COMPLETED" }
+    });
+
+    await prisma.notification.create({
       data: {
-        status: "COMPLETED"
+        message: `✅ Request completed by ${req.user.organizationName}`,
+        userId: updated.userId
       }
     });
 
